@@ -133,14 +133,18 @@ export function guessTable(rows: string[][]): TableGuess {
   return { headerRow, columns, mapping, langLeft, langRight };
 }
 
-/** Groepen (units/hoofdstukken) in volgorde van voorkomen. */
+/**
+ * Groepen (units/hoofdstukken) in volgorde van voorkomen. Woorden zonder unit krijgen
+ * de groep "" (in beeld: "Zonder unit"), maar alleen als er ook echte units zijn.
+ */
 export function groupsOf(rows: string[][], headerRow: number, groupCol: number): string[] {
   if (groupCol < 0) return [];
   const seen = new Set<string>();
   for (const r of rows.slice(headerRow + 1)) {
-    const g = (r[groupCol] ?? '').trim();
-    if (g) seen.add(g);
+    if (!r.some((c) => c.trim())) continue;
+    seen.add((r[groupCol] ?? '').replace(/\s+/g, ' ').trim());
   }
+  if (seen.size === 1 && seen.has('')) return [];
   return [...seen];
 }
 
@@ -161,4 +165,52 @@ export function rowsToWords(rows: string[][], headerRow: number, mapping: Mappin
     out.push(w);
   }
   return out;
+}
+
+/**
+ * Raadt de taal van een rijtje woorden aan lidwoorden, kleine woordjes en bijzondere letters.
+ * Geeft niets terug als het niet duidelijk is.
+ */
+const hints: [LanguageCode, RegExp, RegExp | null][] = [
+  ['nl', /^(de|het|een|en|van|je|zijn|ik|niet|met|op|te|voor|iets|iemand|worden|maken|gaan)$/, /(ij|oe|ui|aa|ee|oo|sch)/],
+  ['en', /^(the|a|an|to|of|and|sth|sb|be|get|go|make|your|on|in|with|up|out)$/, /(th|w|sh|ing$|ly$)/],
+  ['fr', /^(le|la|les|l|un|une|des|du|de|se|s|être|avoir|faire|et|en|au)$/, /[éèêàçùûôîœ]|(eau|oi|ou)$/],
+  ['de', /^(der|die|das|ein|eine|den|dem|sich|und|zu|nicht|mit|sein|haben|machen)$/, /[äöüß]|(sch|ung$|keit$|lich$)/],
+  ['es', /^(el|la|los|las|un|una|y|de|se|ser|estar|hacer)$/, /[ñ¿¡áíóú]|(ción$|dad$)/],
+  ['it', /^(il|lo|la|i|gli|le|un|una|uno|e|di|essere|avere|fare)$/, /(zione$|gli|cch|zz)/],
+  ['pt', /^(o|a|os|as|um|uma|e|de|ser|estar|fazer|não)$/, /[ãõç]|(ção$|ões$)/],
+];
+
+export function guessLanguage(values: string[]): LanguageCode | undefined {
+  const sample = values.filter(Boolean).slice(0, 200);
+  if (sample.length === 0) return undefined;
+  const all = sample.join(' ');
+  if (/[Ѐ-ӿ]/.test(all)) return 'ru';
+  if (/[ἀ-῿]/.test(all)) return 'grc';
+  if (/[Ͱ-Ͽ]/.test(all)) return 'el';
+  const score = new Map<LanguageCode, number>();
+  for (const v of sample) {
+    for (const word of v.toLowerCase().split(/[\s'’()/,.;!?-]+/).filter(Boolean)) {
+      for (const [lang, fn, chars] of hints) {
+        let s = 0;
+        if (fn.test(word)) s += 2;
+        if (chars?.test(word)) s += 1;
+        if (s) score.set(lang, (score.get(lang) ?? 0) + s);
+      }
+    }
+  }
+  const ranked = [...score].sort((a, b) => b[1] - a[1]);
+  const [best, second] = ranked;
+  if (!best || best[1] < Math.max(3, sample.length * 0.3)) return undefined;
+  if (second && second[1] > best[1] * 0.8) return undefined;
+  return best[0];
+}
+
+/** Talen links en rechts: eerst uit de kopjes, anders geraden uit de woorden. */
+export function guessLangs(rows: string[][], guess: TableGuess, mapping: Mapping): { left?: LanguageCode; right?: LanguageCode } {
+  const col = (i: number) => (i < 0 ? [] : rows.slice(guess.headerRow + 1).map((r) => (r[i] ?? '').trim()));
+  const left = guess.langLeft ?? guessLanguage(col(mapping.left));
+  let right = guess.langRight ?? guessLanguage(col(mapping.right));
+  if (left && !right && left !== 'nl') right = 'nl';
+  return { left, right: right === left ? undefined : right };
 }

@@ -29,6 +29,7 @@ async function fakeSupabase(page: Page, opts: { plan?: string; cloud?: unknown }
 test('inloggen, synchroniseren en uitloggen', async ({ page }) => {
   const saved = await fakeSupabase(page);
   await page.goto('/#/lijsten/importeren');
+  await page.getByRole('tab', { name: 'Tekst plakken' }).click();
   await page.getByLabel(/Plak hier je woorden/).fill('la mer = de zee');
   await page.getByLabel('Titel van de nieuwe lijst').fill('Synclijst');
   await page.getByRole('button', { name: /Lijst opslaan/ }).click();

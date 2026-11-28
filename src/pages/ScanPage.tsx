@@ -15,6 +15,7 @@ import { startSession } from '@/features/practice/repo';
 import { CropEditor } from '@/features/scan/components/CropEditor';
 import { cropCanvas, fullCrop, loadImage, render, rotate, toJpeg, type EditSettings } from '@/features/scan/image';
 import { getOcrEngine } from '@/features/scan/ocr';
+import { takePendingPhotos } from '@/features/scan/pending';
 import { wordsToPairs } from '@/features/scan/pairs';
 import { cn } from '@/lib/cn';
 import { toast } from '@/lib/toast';
@@ -61,7 +62,7 @@ export function ScanPage() {
     if (step === 'controleren' && photos[0]) setPreview(render(photos[0].img, photos[0].settings).toDataURL('image/jpeg', 0.8));
   }, [step, photos]);
 
-  const addFiles = async (files: FileList | null) => {
+  const addFiles = async (files: FileList | File[] | null) => {
     if (!files?.length) return;
     const added: Photo[] = [];
     for (const f of Array.from(files)) {
@@ -77,6 +78,12 @@ export function ScanPage() {
       setStep('bewerken');
     }
   };
+  // Foto gekozen bij Importeren? Dan meteen verder met die foto.
+  useEffect(() => {
+    const files = takePendingPhotos();
+    if (files.length) void addFiles(files);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
 
   const update = (patch: Partial<EditSettings>) =>
     setPhotos((ps) => ps.map((p, i) => (i === current ? { ...p, settings: { ...p.settings, ...patch } } : p)));

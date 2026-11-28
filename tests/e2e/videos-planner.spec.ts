@@ -25,6 +25,7 @@ test('video toevoegen met aantekening, gekoppeld aan grammatica', async ({ page 
 
 test('toets plannen: leerschema en taak van vandaag', async ({ page }) => {
   await page.goto('/#/lijsten/importeren');
+  await page.getByRole('tab', { name: 'Tekst plakken' }).click();
   await page.getByLabel(/Plak hier je woorden/).fill(Array.from({ length: 12 }, (_, i) => `mot${i} = woord${i}`).join('\n'));
   await page.getByLabel('Titel van de nieuwe lijst').fill('Toetslijst');
   await page.getByRole('button', { name: /Lijst opslaan/ }).click();

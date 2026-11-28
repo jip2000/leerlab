@@ -4,6 +4,7 @@ const paren: [string, string][] = [['la maison', 'het huis'], ['le chien', 'de h
 
 async function maakLijst(page: Page) {
   await page.goto('/#/lijsten/importeren');
+  await page.getByRole('tab', { name: 'Tekst plakken' }).click();
   await page.getByLabel(/Plak hier je woorden/).fill(paren.map(([a, b]) => `${a} = ${b}`).join('\n'));
   await page.getByLabel('Titel van de nieuwe lijst').fill('Spel');
   await page.getByRole('button', { name: /Lijst opslaan/ }).click();

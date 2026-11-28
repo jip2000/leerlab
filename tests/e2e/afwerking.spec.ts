@@ -14,6 +14,7 @@ test('hulp-tutor beantwoordt een vraag en brengt je naar de goede pagina', async
 
 test('back-up exporteren en weer importeren', async ({ page }) => {
   await page.goto('/#/lijsten/importeren');
+  await page.getByRole('tab', { name: 'Tekst plakken' }).click();
   await page.getByLabel(/Plak hier je woorden/).fill('le soleil = de zon');
   await page.getByLabel('Titel van de nieuwe lijst').fill('Backuplijst');
   await page.getByRole('button', { name: /Lijst opslaan/ }).click();

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { decodeXml, detectKind, parseSharedStrings, parseSheet, readXlsx, SpreadsheetError } from '@/lib/xlsx';
+import { decodeXml, detectKind, parseSharedStrings, parseSheet, readXlsx, SpreadsheetError } from '@/lib/files/xlsx';
 import { colName, groupsOf, guessTable, languageFromHeader, rowsToWords } from '@/lib/table';
 import { makeXlsx } from '../helpers/xlsx';
 

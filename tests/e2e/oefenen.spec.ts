@@ -7,6 +7,7 @@ const vertaling: Record<string, string> = {
 
 async function maakLijst(page: Page) {
   await page.goto('/#/lijsten/importeren');
+  await page.getByRole('tab', { name: 'Tekst plakken' }).click();
   await page.getByLabel(/Plak hier je woorden/).fill(woorden.join('\n'));
   await page.getByLabel('Titel van de nieuwe lijst').fill('Unité 1');
   await page.getByRole('button', { name: /Lijst opslaan/ }).click();
@@ -162,6 +163,7 @@ test('slim herhalen: foute woorden staan vandaag op Home', async ({ page }) => {
 
 test('spatie op de flitskaart draait hem één keer om', async ({ page }) => {
   await page.goto('/#/lijsten/importeren');
+  await page.getByRole('tab', { name: 'Tekst plakken' }).click();
   await page.getByLabel(/Plak hier je woorden/).fill('la mer = de zee\nle chat = de kat');
   await page.getByLabel('Titel van de nieuwe lijst').fill('X');
   await page.getByRole('button', { name: /Lijst opslaan/ }).click();

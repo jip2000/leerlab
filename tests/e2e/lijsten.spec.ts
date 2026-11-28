@@ -75,6 +75,7 @@ test('bewerken, omdraaien, verwijderen en ongedaan maken', async ({ page }) => {
 
 test('woorden plakken met automatische herkenning', async ({ page }) => {
   await page.goto('/#/lijsten/importeren');
+  await page.getByRole('tab', { name: 'Tekst plakken' }).click();
   await page.getByLabel(/Plak hier je woorden/).fill('der Hund\tde hond\ndie Katze\tde kat\nKapitel 2');
   await expect(page.getByText('2 woordparen gevonden.')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'Kapitel 2' })).toBeVisible(); // overgeslagen regel
@@ -148,8 +149,7 @@ test('een Excel-bestand met meerdere werkbladen en units importeren', async ({ p
     { name: 'Niveau 1', rows: [['TITEL'], header, ['window', 'n', 'raam', 'Open the window.', 'Unit 1', '1A'], ['door', 'n', 'deur', 'Close the door.', 'Unit 1', '1A'], ['bridge', 'n', 'brug', 'A bridge.', 'Unit 2', '2A']] },
   ]);
   await page.goto('/#/lijsten/importeren');
-  await page.getByRole('tab', { name: 'Excel of CSV' }).click();
-  await page.getByLabel('Excel- of CSV-bestand').setInputFiles({ name: 'Woordenlijst.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(bytes) });
+  await page.getByLabel('Bestand met woordjes kiezen').setInputFiles({ name: 'Woordenlijst.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(bytes) });
 
   // Het werkblad zonder vertalingen wordt overgeslagen; Unit 1 staat alvast aan.
   await expect(page.getByLabel('Werkblad')).toHaveValue('1');
@@ -160,7 +160,7 @@ test('een Excel-bestand met meerdere werkbladen en units importeren', async ({ p
   await expect(page.getByText('3 woordparen gevonden.')).toBeVisible();
 
   await page.getByLabel('Werkblad').selectOption('0');
-  await expect(page.getByText('geen kolom met vertalingen')).toBeVisible();
+  await expect(page.getByText('In dit werkblad staan geen vertalingen')).toBeVisible();
   await page.getByLabel('Werkblad').selectOption('1');
   await page.getByLabel('Unit 2').uncheck();
   await expect(page.getByText('2 woordparen gevonden.')).toBeVisible();
@@ -170,9 +170,36 @@ test('een Excel-bestand met meerdere werkbladen en units importeren', async ({ p
   await expect(page.getByText('raam')).toBeVisible();
 });
 
-test('een oud .xls-bestand geeft een duidelijke uitleg', async ({ page }) => {
+test('een PDF importeren: talen en woorden worden vanzelf herkend', async ({ page }) => {
   await page.goto('/#/lijsten/importeren');
-  await page.getByRole('tab', { name: 'Excel of CSV' }).click();
-  await page.getByLabel('Excel- of CSV-bestand').setInputFiles({ name: 'oud.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]) });
-  await expect(page.getByRole('alert')).toContainText('Opslaan als');
+  await page.getByLabel('Bestand met woordjes kiezen').setInputFiles('tests/fixtures/woorden/duits-tabel.pdf');
+  await expect(page.getByText('PDF gelezen')).toBeVisible();
+  await expect(page.getByText('4 woordparen gevonden.')).toBeVisible();
+  await expect(page.getByLabel('Taal links')).toHaveValue('de');
+  await expect(page.getByLabel('Taal rechts')).toHaveValue('nl');
+  await expect(page.getByText('die Straße')).toBeVisible();
+});
+
+test('een Word-document met units importeren', async ({ page }) => {
+  await page.goto('/#/lijsten/importeren');
+  await page.getByLabel('Bestand met woordjes kiezen').setInputFiles('tests/fixtures/woorden/engels-regels.docx');
+  await expect(page.getByText('Word-document gelezen')).toBeVisible();
+  await page.getByRole('button', { name: 'Alle units aanvinken' }).click();
+  await expect(page.getByText('5 woordparen gevonden.')).toBeVisible();
+  await page.getByRole('button', { name: 'Lijst opslaan met 5 woorden' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('engels-regels');
+});
+
+test('een foto kiezen bij importeren gaat naar Foto scannen', async ({ page }) => {
+  await page.goto('/#/lijsten/importeren');
+  await page.getByLabel('Bestand met woordjes kiezen').setInputFiles('public/icons/icon-512.png');
+  await expect(page).toHaveURL(/#\/scannen/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.locator('img').first()).toBeVisible();
+});
+
+test('een oud Word-bestand geeft een duidelijke uitleg', async ({ page }) => {
+  await page.goto('/#/lijsten/importeren');
+  await page.getByLabel('Bestand met woordjes kiezen').setInputFiles({ name: 'x.rtf', mimeType: 'application/rtf', buffer: Buffer.from('{\\rtf1 hallo}') });
+  await expect(page.getByRole('alert')).toContainText('Word-document (.docx)');
 });
