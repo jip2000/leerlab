@@ -21,6 +21,7 @@
     "canvas-confetti": "^1.9.4",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
+    "fflate": "^0.8.3",
     "lucide-react": "^1.70.0",
     "motion": "^14.11.1",
     "react": "^19.3.1",

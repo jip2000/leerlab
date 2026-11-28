@@ -139,3 +139,40 @@ test('plaatje bij een woord: zichtbaar in de lijst en op de flitskaart', async (
   await page.getByRole('button', { name: /Start met 1 woord/ }).click();
   await expect(page.locator('main button img').first()).toBeVisible();
 });
+
+test('een Excel-bestand met meerdere werkbladen en units importeren', async ({ page }) => {
+  const { makeXlsx } = await import('../helpers/xlsx');
+  const header = ['English', 'Part of speech', 'Translation', 'Example sentence', 'Unit', 'Lesson'];
+  const bytes = makeXlsx([
+    { name: 'Zonder vertaling', rows: [['English', 'Example sentence', 'Unit'], ['overcome', 'He overcame it.', 'Unit 1']] },
+    { name: 'Niveau 1', rows: [['TITEL'], header, ['window', 'n', 'raam', 'Open the window.', 'Unit 1', '1A'], ['door', 'n', 'deur', 'Close the door.', 'Unit 1', '1A'], ['bridge', 'n', 'brug', 'A bridge.', 'Unit 2', '2A']] },
+  ]);
+  await page.goto('/#/lijsten/importeren');
+  await page.getByRole('tab', { name: 'Excel of CSV' }).click();
+  await page.getByLabel('Excel- of CSV-bestand').setInputFiles({ name: 'Woordenlijst.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(bytes) });
+
+  // Het werkblad zonder vertalingen wordt overgeslagen; Unit 1 staat alvast aan.
+  await expect(page.getByLabel('Werkblad')).toHaveValue('1');
+  await expect(page.getByText('2 woordparen gevonden.')).toBeVisible();
+  await expect(page.getByLabel('Taal links')).toHaveValue('en');
+  await expect(page.getByLabel('Titel van de nieuwe lijst')).toHaveValue('Woordenlijst – Niveau 1 – Unit 1');
+  await page.getByRole('button', { name: 'Alle units aanvinken' }).click();
+  await expect(page.getByText('3 woordparen gevonden.')).toBeVisible();
+
+  await page.getByLabel('Werkblad').selectOption('0');
+  await expect(page.getByText('geen kolom met vertalingen')).toBeVisible();
+  await page.getByLabel('Werkblad').selectOption('1');
+  await page.getByLabel('Unit 2').uncheck();
+  await expect(page.getByText('2 woordparen gevonden.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Lijst opslaan met 2 woorden' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Woordenlijst – Niveau 1/);
+  await expect(page.getByText('raam')).toBeVisible();
+});
+
+test('een oud .xls-bestand geeft een duidelijke uitleg', async ({ page }) => {
+  await page.goto('/#/lijsten/importeren');
+  await page.getByRole('tab', { name: 'Excel of CSV' }).click();
+  await page.getByLabel('Excel- of CSV-bestand').setInputFiles({ name: 'oud.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]) });
+  await expect(page.getByRole('alert')).toContainText('Opslaan als');
+});
