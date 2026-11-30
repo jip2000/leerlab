@@ -70,7 +70,7 @@ describe('elk soort bestand', () => {
 
   test('duidelijke uitleg bij bestanden die niet kunnen', async () => {
     await expect(readWordFile(new File([new Uint8Array([0, 1, 2, 3, 0, 0, 0, 9, 200, 201])], 'x.bin'))).rejects.toThrow(/niet lezen/);
-    await expect(readWordFile(new File(['{\\rtf1 hallo}'], 'x.rtf'))).rejects.toThrow(/RTF/);
+    await expect(readWordFile(new File(['{\\rtf1 hallo}'], 'x.rtf'))).rejects.toThrow(/geen woordjes/);
     await expect(readWordFile(new File([], 'leeg.txt'))).rejects.toThrow(/leeg/);
   });
 });

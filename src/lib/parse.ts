@@ -1,13 +1,15 @@
 /**
  * Geplakte tekst omzetten naar woordparen.
  * Ondersteunt per regel: "woord = vertaling", "woord - vertaling", "woord – vertaling",
- * "woord; vertaling", "woord: vertaling" en tab-gescheiden (uit Excel / Google Sheets).
+ * "woord; vertaling", "woord: vertaling", "woord → vertaling" (of -> en =>) en tab-gescheiden
+ * (uit Excel / Google Sheets).
  */
 
-export type Separator = 'tab' | '=' | '-' | ';' | ':';
+export type Separator = 'tab' | 'pijl' | '=' | '-' | ';' | ':';
 
 export const separatorLabels: Record<Separator, string> = {
   tab: 'Tab (Excel/Sheets)',
+  pijl: 'Pijltje (→ of ->)',
   '=': 'Is-teken (=)',
   '-': 'Streepje (-)',
   ';': 'Puntkomma (;)',
@@ -23,14 +25,16 @@ export interface Pair {
 // zodat woorden als "week-end" of "Baden-Württemberg" heel blijven.
 const patterns: Record<Separator, RegExp> = {
   tab: /\t+/,
+  pijl: /\s*(?:-->|->|=>|→|⇒|➔|➜|⟶|⟹)\s*/,
   '=': /\s*=\s*/,
   '-': /\s+[-–—]\s+|\s*[–—]\s*/,
   ';': /\s*;\s*/,
   ':': /\s*:\s+/,
 };
-const order: Separator[] = ['tab', '=', '-', ';', ':'];
+const order: Separator[] = ['tab', 'pijl', '=', '-', ';', ':'];
 
-function splitOnce(line: string, sep: Separator): Pair | null {
+/** Splitst één regel bij het eerste scheidingsteken van deze soort. */
+export function splitOnce(line: string, sep: Separator): Pair | null {
   const m = patterns[sep].exec(line);
   if (!m || m.index === 0) return null;
   const left = line.slice(0, m.index).trim();

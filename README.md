@@ -13,7 +13,7 @@ Alles draait in je browser; je gegevens blijven op je eigen apparaat.
 | Fase | Wat | Klaar |
 |---|---|---|
 | 1 | Basis: design, navigatie, lege pagina's | ✅ |
-| 2 | Woordenlijsten: boeken, mappen, plakken, importeren uit Excel/Word/PDF/CSV/tekst, delen, uitspraak, startlijsten | ✅ |
+| 2 | Woordenlijsten: boeken, mappen, plakken, importeren uit elk soort bestand (Excel, Word, PDF, PowerPoint, RTF, webpagina, Markdown, CSV, tekst, zip, Teach2000/WRTS), delen, uitspraak, startlijsten | ✅ |
 | 3 | Oefenen (flashcards, typen, meerkeuze, toets) + streak, XP, levels, badges | ✅ |
 | 4 | Foto scannen (Tesseract, bijsnijden, controlescherm) | ✅ |
 | 5 | Slim herhalen (Leitner, 5 bakjes), Vandaag herhalen, gekend/bijna/nog leren | ✅ |

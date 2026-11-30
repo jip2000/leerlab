@@ -68,6 +68,22 @@ Antwoorden op de startvragen (zie `opdracht.md`, hoofdstuk 17).
   Een echte AI (bijv. Claude) kan later, maar kost geld per bericht en vraagt een API-sleutel op een eigen
   server. Daar moet eerst toestemming voor komen.
 
+## Importeren: elk soort bestand (30 november)
+
+- Een export uit een documenten-app (Word, PDF, Markdown, webpagina) met de woorden verdeeld over
+  tien tabellen gaf maar 100 van de 1000 woorden. Tabellen met dezelfde kopjes worden nu één lijst;
+  een kopje als "Hoofdstuk 3" boven een tabel wordt een unit. Herhaalde kopjesrijen verdwijnen.
+- PDF: kolommen worden herkend aan de plek waar ze beginnen (per tabel, ook over pagina's heen),
+  niet alleen aan grote gaten. Een gescande PDF gaat per pagina als foto naar Foto scannen.
+- Nieuw te lezen: oud Word (.doc), RTF, PowerPoint (.pptx, .ppt: alleen tekst), Impress (.odp),
+  Markdown-tabellen, webpagina's (ook zonder browser te lezen, dus te testen), JSON, XML
+  (Teach2000 .t2k, WRTS en andere lijsten), zip-bestanden (ook zip in zip), UTF-16 zonder BOM,
+  pijltjes (→, ->, =>) als scheiding, en verschillende scheidingstekens door elkaar.
+- Apple Pages/Numbers/Keynote en documenten met alleen een foto: het plaatje gaat naar Foto scannen.
+- Meerdere bestanden tegelijk kiezen, een bestand plakken (Ctrl+V) en tekst hierheen slepen werkt.
+- Lukt lezen toch niet, dan zoekt Woordwerk nog naar leesbare regels "woord = vertaling" in het bestand.
+- Een video of geluidsbestand krijgt een eigen uitleg (en gaat niet meer naar Foto scannen).
+
 ## Wat nog open staat
 
 - ~~Werkwoordtrainer Italiaans, Portugees, Latijn~~ ✅ (10 november)

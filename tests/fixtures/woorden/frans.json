@@ -1,0 +1,35 @@
+{
+  "title": "Frans",
+  "terms": [
+    {
+      "term": "le chien",
+      "definition": "de hond",
+      "image": null
+    },
+    {
+      "term": "la maison",
+      "definition": "het huis",
+      "image": null
+    },
+    {
+      "term": "l'école",
+      "definition": "de school",
+      "image": null
+    },
+    {
+      "term": "la mer",
+      "definition": "de zee",
+      "image": null
+    },
+    {
+      "term": "le pain",
+      "definition": "het brood",
+      "image": null
+    },
+    {
+      "term": "voler",
+      "definition": "vliegen / stelen",
+      "image": null
+    }
+  ]
+}

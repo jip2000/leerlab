@@ -198,8 +198,8 @@ test('een foto kiezen bij importeren gaat naar Foto scannen', async ({ page }) =
   await expect(page.locator('img').first()).toBeVisible();
 });
 
-test('een oud Word-bestand geeft een duidelijke uitleg', async ({ page }) => {
+test('een bestand zonder woordjes geeft een duidelijke uitleg', async ({ page }) => {
   await page.goto('/#/lijsten/importeren');
   await page.getByLabel('Bestand met woordjes kiezen').setInputFiles({ name: 'x.rtf', mimeType: 'application/rtf', buffer: Buffer.from('{\\rtf1 hallo}') });
-  await expect(page.getByRole('alert')).toContainText('Word-document (.docx)');
+  await expect(page.getByRole('alert')).toContainText('geen woordjes');
 });

@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { CheckCircle2, ClipboardPaste, FileSpreadsheet, FileText, FileType2, Image, LoaderCircle, Settings2, Upload } from 'lucide-react';
+import { CheckCircle2, ClipboardPaste, FileArchive, FileSpreadsheet, FileText, FileType2, Image, LoaderCircle, Presentation, Settings2, Upload } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { BackLink } from '@/components/ui/BackLink';
 import { Button } from '@/components/ui/Button';
@@ -14,7 +14,7 @@ import { createList, getWords, saveList, type WordInput } from '@/features/lists
 import { WordTable } from '@/features/lists/components/WordTable';
 import { setPendingPhotos } from '@/features/scan/pending';
 import { parsePasted, separatorLabels, type Separator } from '@/lib/parse';
-import { fileTypeLabels, readWordFile, type FileType } from '@/lib/files/read';
+import { describeFile, readWordFiles, type FileType } from '@/lib/files/read';
 import { SpreadsheetError, type Sheet } from '@/lib/files/xlsx';
 import { groupsOf, guessLangs, guessTable, rowsToWords, type Mapping, type Role, type TableGuess } from '@/lib/table';
 import { toast } from '@/lib/toast';
@@ -36,7 +36,9 @@ const kinds = [
   { icon: FileSpreadsheet, label: 'Excel' },
   { icon: FileText, label: 'Word' },
   { icon: FileType2, label: 'PDF' },
+  { icon: Presentation, label: 'PowerPoint' },
   { icon: Image, label: 'Foto' },
+  { icon: FileArchive, label: 'Zip' },
   { icon: ClipboardPaste, label: 'Tekst' },
 ];
 
@@ -79,6 +81,7 @@ export function ImportPage() {
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [fileName, setFileName] = useState('');
+  const [fileCount, setFileCount] = useState(1);
   const [fileType, setFileType] = useState<FileType | null>(null);
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const [sheetIdx, setSheetIdx] = useState(0);
@@ -128,16 +131,17 @@ export function ImportPage() {
     setError('');
     setBusy(true);
     try {
-      const result = await readWordFile(file);
+      const result = await readWordFiles(files);
       if (result.type === 'foto') {
-        // Foto's gaan naar Foto scannen; daar worden de woorden gelezen.
-        setPendingPhotos(files);
+        // Foto's (ook een gescande PDF of het plaatje uit een document) gaan naar Foto scannen.
+        setPendingPhotos(result.photos ?? files);
         navigate('/scannen');
         return;
       }
       const usable = result.sheets.filter((s) => s.rows.some((r) => r.some((c) => c.trim())));
       if (usable.length === 0) throw new SpreadsheetError('Dit bestand is leeg.');
       setFileName(file.name);
+      setFileCount(files.length);
       setFileType(result.type);
       setSheets(usable);
       setTitleTouched(false);
@@ -170,6 +174,28 @@ export function ImportPage() {
 
   const hasFile = tab === 'bestand' && !!sheet && !!guess && !!mapping;
   const ready = tab === 'plakken' || hasFile;
+
+  // Een bestand of schermafbeelding plakken (Ctrl+V) werkt ook, behalve als je in een tekstvak typt.
+  useEffect(() => {
+    if (tab !== 'bestand') return;
+    const onPaste = (e: ClipboardEvent) => {
+      if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]')) return;
+      const pasted = Array.from(e.clipboardData?.files ?? []);
+      if (pasted.length) {
+        e.preventDefault();
+        void openFiles(pasted);
+        return;
+      }
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      if (text.trim()) {
+        e.preventDefault();
+        setTab('plakken');
+        setText(text);
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }); // elke render opnieuw, zodat openFiles de nieuwste gegevens gebruikt
 
   return (
     <>
@@ -206,7 +232,13 @@ export function ImportPage() {
                 onDrop={(e) => {
                   e.preventDefault();
                   setDragging(false);
-                  void openFiles(e.dataTransfer.files);
+                  if (e.dataTransfer.files.length) return void openFiles(e.dataTransfer.files);
+                  // Tekst uit een ander programma hierheen gesleept: dan als geplakte tekst.
+                  const dropped = e.dataTransfer.getData('text/plain');
+                  if (dropped.trim()) {
+                    setTab('plakken');
+                    setText(dropped);
+                  }
                 }}
                 className={cn(
                   'flex cursor-pointer flex-col items-center gap-3 rounded-[var(--radius-card)] border-2 border-dashed p-6 text-center transition-colors focus-within:border-primary',
@@ -223,9 +255,9 @@ export function ImportPage() {
                   <>
                     <CheckCircle2 size={40} className="text-primary-ink" aria-hidden="true" />
                     <span role="status" className="text-lg font-bold">
-                      {fileType ? fileTypeLabels[fileType] : 'Bestand'} gelezen
+                      {fileType ? describeFile(fileName, fileType, fileCount) : 'Bestand'} gelezen
                     </span>
-                    <span className="max-w-full truncate text-sm text-ink-soft">{fileName}</span>
+                    <span className="max-w-full truncate text-sm text-ink-soft">{fileCount > 1 ? `${fileName} en nog ${fileCount - 1}` : fileName}</span>
                     <span className="text-sm font-semibold text-primary-ink underline underline-offset-2">Ander bestand kiezen</span>
                   </>
                 ) : (

@@ -48,24 +48,27 @@ export function languageFromHeader(header: string): LanguageCode | undefined {
 }
 
 const patterns: [Exclude<Role, 'left'>, RegExp][] = [
-  ['right', /^(translation|vertaling|betekenis|meaning|rechts|right|nl|antwoord)\b/],
+  ['right', /^(translation|vertaling|betekenis|meaning|rechts|right|nl|antwoord|answer|definition|definitie|back|achterkant)\b/],
   ['example', /(voorbeeld|example|sentence|zin\b|phrase)/],
   ['group', /^(unit|hoofdstuk|chapter|les|lesson|thema|module|unite|kapitel|lektion|leccion|unidad|paragraaf|section)\b/],
   ['article', /^(lidwoord|article|artikel|genus|gender)\b/],
   ['extraForms', /^(extra vormen|vormen|forms|stamtijden)\b/],
   ['note', /^(notitie|note|notes|opmerking|uitleg)\b/],
 ];
-const leftPattern = /^(links|left|woord|word|term|vocabulary|vocabulaire|wort)\b/;
+const leftPattern = /^(links|left|woord|word|term|vocabulary|vocabulaire|wort|question|vraag|front|voorkant)\b/;
+
+/** Is dit een kopje, zoals "Frans", "English", "Vertaling" of "Unit"? */
+export function headerWord(cell: string): boolean {
+  const h = norm(cell ?? '');
+  return !!h && (!!languageFromHeader(h) || leftPattern.test(h) || patterns.some(([, p]) => p.test(h)));
+}
 
 function headerScore(row: string[]): number {
-  let score = 0;
-  for (const c of row) {
-    const h = norm(c ?? '');
-    if (!h) continue;
-    if (languageFromHeader(h) || leftPattern.test(h) || patterns.some(([, p]) => p.test(h))) score++;
-  }
-  return score;
+  return row.filter((c) => headerWord(c)).length;
 }
+
+/** Een kolom met alleen volgnummers ("1", "2.", "3)") is geen woordenkolom. */
+const numberCell = /^\s*\d{1,5}\s*[.)]?\s*$/;
 
 export function colName(i: number): string {
   let s = '';
@@ -125,9 +128,13 @@ export function guessTable(rows: string[][]): TableGuess {
       if (first) take('left', first.index);
     }
   } else {
-    // Geen kopjes: zelfde volgorde als onze eigen CSV.
+    // Geen kopjes: zelfde volgorde als onze eigen CSV. Een kolom met alleen volgnummers slaan we over.
     const order: Role[] = ['left', 'right', 'article', 'extraForms', 'example', 'note'];
-    columns.slice(0, order.length).forEach((c, i) => take(order[i]!, c.index));
+    const numbers = (i: number) => {
+      const vals = body.map((r) => (r[i] ?? '').trim()).filter(Boolean);
+      return vals.length > 0 && vals.every((v) => numberCell.test(v));
+    };
+    columns.filter((c) => !numbers(c.index)).slice(0, order.length).forEach((c, i) => take(order[i]!, c.index));
   }
   if (langLeft && !langRight && mapping.right >= 0) langRight = langLeft === 'nl' ? undefined : 'nl';
   return { headerRow, columns, mapping, langLeft, langRight };
